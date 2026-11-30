@@ -12,6 +12,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 public class JdbcTokenAccesoRepository implements TokenAccesoRepository {
@@ -28,26 +29,45 @@ public class JdbcTokenAccesoRepository implements TokenAccesoRepository {
 
     @Override
     public TokenAcceso guardar(TokenAcceso tokenAcceso) {
+        LocalDateTime emisionRef = tokenAcceso.getFechaEmision() != null ? tokenAcceso.getFechaEmision() : LocalDateTime.now();
+        LocalDateTime expRef = tokenAcceso.getFechaExpiracion() != null ? tokenAcceso.getFechaExpiracion() : emisionRef.plusMinutes(120);
+        long minutosVigencia = Math.max(1L, ChronoUnit.MINUTES.between(emisionRef, expRef));
+
+        // Usa NOW() y TIMESTAMPADD directamente en MySQL para que coincida siempre al 100% con fn_validar_estado_token
         String sql = """
                 INSERT INTO tokens_acceso (visita_id, codigo_token, tipo_token_id, estado_token_id, fecha_emision, fecha_expiracion)
-                VALUES (?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, NOW(), TIMESTAMPADD(MINUTE, ?, NOW()))
                 """;
+        String sqlSelectFechas = "SELECT fecha_emision, fecha_expiracion FROM tokens_acceso WHERE id = ?";
+
         try (Connection conn = connectionPool.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            LocalDateTime emision = tokenAcceso.getFechaEmision() != null ? tokenAcceso.getFechaEmision() : LocalDateTime.now();
             stmt.setInt(1, tokenAcceso.getVisitaId());
             stmt.setString(2, tokenAcceso.getCodigoToken());
             stmt.setInt(3, tokenAcceso.getTipoTokenId());
             stmt.setInt(4, tokenAcceso.getEstadoTokenId());
-            stmt.setTimestamp(5, Timestamp.valueOf(emision));
-            stmt.setTimestamp(6, Timestamp.valueOf(tokenAcceso.getFechaExpiracion()));
+            stmt.setLong(5, minutosVigencia);
             stmt.executeUpdate();
+
             try (ResultSet keys = stmt.getGeneratedKeys()) {
                 if (keys.next()) {
                     tokenAcceso.setId(keys.getLong(1));
                 }
             }
-            tokenAcceso.setFechaEmision(emision);
+
+            if (tokenAcceso.getId() > 0) {
+                try (PreparedStatement sel = conn.prepareStatement(sqlSelectFechas)) {
+                    sel.setLong(1, tokenAcceso.getId());
+                    try (ResultSet rs = sel.executeQuery()) {
+                        if (rs.next()) {
+                            Timestamp tsEm = rs.getTimestamp("fecha_emision");
+                            Timestamp tsEx = rs.getTimestamp("fecha_expiracion");
+                            if (tsEm != null) tokenAcceso.setFechaEmision(tsEm.toLocalDateTime());
+                            if (tsEx != null) tokenAcceso.setFechaExpiracion(tsEx.toLocalDateTime());
+                        }
+                    }
+                }
+            }
             return tokenAcceso;
         } catch (SQLException e) {
             throw new DataAccessException("Error al guardar token de acceso: " + tokenAcceso.getCodigoToken(), e);

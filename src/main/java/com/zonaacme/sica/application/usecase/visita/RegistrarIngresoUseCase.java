@@ -24,6 +24,8 @@ import java.util.Objects;
 public class RegistrarIngresoUseCase {
 
     public static final String PERMISO_REGISTRAR_VISITA_MANUAL = "registrar_visita_manual";
+    public static final String PERMISO_APROBAR_VISITA = "aprobar_visita";
+    public static final String PERMISO_GESTIONAR_BIOMETRIA = "gestionar_biometria";
     public static final int ESTADO_VISITA_DENTRO_ID = 4;
     public static final int ESTADO_TOKEN_USADO_ID = 2;
 
@@ -46,9 +48,7 @@ public class RegistrarIngresoUseCase {
     }
 
     public Visita ejecutar(Usuario operador, SolicitudAcceso solicitud, List<String> vehiculosPlacas) {
-        if (!autorizacionService.tieneRol(operador, "Superusuario")) {
-            autorizacionService.validarPermiso(operador, PERMISO_REGISTRAR_VISITA_MANUAL);
-        }
+        validarAutorizacionOperador(operador, solicitud);
 
         ResultadoValidacionAcceso resultado = validadorAccesoContext.validar(solicitud);
         if (!resultado.autorizado() || resultado.personaId() == null) {
@@ -92,6 +92,42 @@ public class RegistrarIngresoUseCase {
         bitacoraRepository.registrar(bitacora);
 
         return visitaGuardada;
+    }
+
+    private void validarAutorizacionOperador(Usuario operador, SolicitudAcceso solicitud) {
+        if (operador == null || !operador.isEstaActivo()) {
+            autorizacionService.validarPermiso(operador, PERMISO_REGISTRAR_VISITA_MANUAL);
+            return;
+        }
+
+        // Roles operativos de seguridad y administración presentes en data.sql
+        if (autorizacionService.tieneRol(operador, "Superusuario")
+                || autorizacionService.tieneRol(operador, "Administrador del Complejo")
+                || autorizacionService.tieneRol(operador, "Supervisor de Seguridad")
+                || autorizacionService.tieneRol(operador, "Guarda de Entrada Principal")
+                || autorizacionService.tieneRol(operador, "Guarda de Parqueadero")) {
+            return;
+        }
+
+        int metodoId = solicitud != null
+                ? ValidadorAccesoContext.resolverMetodoAccesoId(solicitud.tipoMetodo())
+                : ValidadorAccesoContext.METODO_MANUAL_DOCUMENTO_ID;
+
+        if (metodoId == ValidadorAccesoContext.METODO_BIOMETRICO_CAMARA_ID
+                && (autorizacionService.tienePermiso(operador, PERMISO_GESTIONAR_BIOMETRIA)
+                || autorizacionService.tienePermiso(operador, PERMISO_REGISTRAR_VISITA_MANUAL))) {
+            return;
+        }
+
+        if ((metodoId == ValidadorAccesoContext.METODO_ESCANEO_QR_ID
+                || metodoId == ValidadorAccesoContext.METODO_PIN_DIGITADO_ID
+                || metodoId == ValidadorAccesoContext.METODO_TARJETA_RFID_ID)
+                && (autorizacionService.tienePermiso(operador, PERMISO_APROBAR_VISITA)
+                || autorizacionService.tienePermiso(operador, PERMISO_REGISTRAR_VISITA_MANUAL))) {
+            return;
+        }
+
+        autorizacionService.validarPermiso(operador, PERMISO_REGISTRAR_VISITA_MANUAL);
     }
 
     private void registrarAuditoriaDenegacion(Usuario operador, ResultadoValidacionAcceso resultado) {

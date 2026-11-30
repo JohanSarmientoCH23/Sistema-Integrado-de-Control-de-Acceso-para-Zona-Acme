@@ -15,4 +15,7 @@ public interface PersonaRepository {
     Optional<PerfilCompleto> buscarPerfilCompletoPorDocumento(String documentoIdentidad);
     List<Persona> listarConBiometria();
     void actualizarEstadoAcceso(int personaId, int nuevoEstadoAccesoId);
+    default void actualizarVectorBiometrico(int personaId, String vectorJson) {
+        // Implementado por el adaptador de persistencia para enrolamiento biométrico
+    }
 }

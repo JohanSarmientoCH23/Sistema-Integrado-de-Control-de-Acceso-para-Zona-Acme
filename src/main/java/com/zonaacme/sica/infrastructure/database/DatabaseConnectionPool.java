@@ -35,6 +35,9 @@ public final class DatabaseConnectionPool implements AutoCloseable {
         config.setMaxLifetime(300000);
         config.setKeepaliveTime(30000);
 
+        // Sincronizar zona horaria de sesión MySQL con Colombia (-05:00) para fn_validar_estado_token y NOW()
+        config.setConnectionInitSql("SET time_zone = '-05:00'");
+
         // Optimizaciones recomendadas para MySQL PreparedStatements
         config.addDataSourceProperty("cachePrepStmts", "true");
         config.addDataSourceProperty("prepStmtCacheSize", "250");

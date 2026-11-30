@@ -6,6 +6,7 @@ import com.zonaacme.sica.domain.repository.TokenAccesoRepository;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -37,7 +38,7 @@ public class GenerarTokenAccesoUseCase {
         }
 
         String codigoUnico = generarCodigoUnico(tipoTokenId);
-        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime ahora = LocalDateTime.now(ZoneId.of("America/Bogota"));
         LocalDateTime expiracion = ahora.plusMinutes(vigenciaMinutos);
 
         TokenAcceso token = new TokenAcceso(
