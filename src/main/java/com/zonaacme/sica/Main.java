@@ -1,11 +1,13 @@
 package com.zonaacme.sica;
 
-import com.zonaacme.sica.config.AppConfig;
+import com.zonaacme.sica.infrastructure.ui.SicaJavaFxApp;
 
+/**
+ * Lanzador indirecto (Fat-JAR / Classpath Launcher) para iniciar SICA en JavaFX
+ * sin requerir module-info.java, compatible con clic en Run desde VS Code/IDE o .\mvnw.cmd javafx:run.
+ */
 public class Main {
     public static void main(String[] args) {
-        AppConfig config = AppConfig.getInstance();
-        System.out.println("SICA - Sistema Integrado de Control de Acceso para Zona Acme");
-        System.out.println("Intervalo de polling configurado: " + config.getPollingIntervalSeconds() + "s");
+        SicaJavaFxApp.launchApp(args);
     }
 }

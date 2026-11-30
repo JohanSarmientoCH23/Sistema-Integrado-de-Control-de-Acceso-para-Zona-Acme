@@ -195,6 +195,23 @@ public class JdbcPersonaRepository implements PersonaRepository {
         }
     }
 
+    @Override
+    public void actualizarVectorBiometrico(int personaId, String vectorJson) {
+        String sql = "UPDATE personas SET vector_biometrico = ? WHERE id = ?";
+        try (Connection conn = connectionPool.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            if (vectorJson != null && !vectorJson.isBlank()) {
+                stmt.setString(1, vectorJson.trim());
+            } else {
+                stmt.setNull(1, Types.VARCHAR);
+            }
+            stmt.setInt(2, personaId);
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("Error al actualizar vector biométrico para persona id: " + personaId, e);
+        }
+    }
+
     private Persona mapearPersona(ResultSet rs) throws SQLException {
         return new Persona(
                 rs.getInt("id"),

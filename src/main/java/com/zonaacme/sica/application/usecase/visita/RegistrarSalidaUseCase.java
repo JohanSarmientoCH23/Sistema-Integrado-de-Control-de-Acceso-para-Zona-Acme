@@ -36,6 +36,10 @@ public class RegistrarSalidaUseCase {
 
     public Visita registrarSalidaNormal(Usuario operador, int visitaId, String tipoMetodoSalida) {
         if (!autorizacionService.tieneRol(operador, "Superusuario")
+                && !autorizacionService.tieneRol(operador, "Administrador del Complejo")
+                && !autorizacionService.tieneRol(operador, "Supervisor de Seguridad")
+                && !autorizacionService.tieneRol(operador, "Guarda de Entrada Principal")
+                && !autorizacionService.tieneRol(operador, "Guarda de Parqueadero")
                 && !autorizacionService.tienePermiso(operador, PERMISO_CERRAR_VISITA_FORZADA)) {
             autorizacionService.validarPermiso(operador, PERMISO_REGISTRAR_VISITA_MANUAL);
         }

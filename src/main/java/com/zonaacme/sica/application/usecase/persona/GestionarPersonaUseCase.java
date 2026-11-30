@@ -23,6 +23,7 @@ public class GestionarPersonaUseCase {
     public static final String PERMISO_CREAR_PERSONA = "crear_persona";
     public static final String PERMISO_EDITAR_PERSONA = "editar_persona";
     public static final String PERMISO_BLOQUEAR_PERSONA = "bloquear_persona";
+    public static final String PERMISO_GESTIONAR_BIOMETRIA = "gestionar_biometria";
 
     public static final int ESTADO_ACCESO_ACTIVO_ID = 1;
     public static final int ESTADO_ACCESO_INACTIVO_ID = 2;
@@ -98,6 +99,35 @@ public class GestionarPersonaUseCase {
                 .tablaAfectada("perfiles_persona")
                 .registroIdAfectado(personaId)
                 .detallesJson("{\"personaId\": " + personaId + ", \"nuevoEstadoAccesoId\": " + nuevoEstadoAccesoId + "}")
+                .build();
+        bitacoraRepository.registrar(bitacora);
+    }
+
+    public void actualizarBiometriaPersona(Usuario operador, int personaId, String vectorBiometricoJson) {
+        if (!autorizacionService.tieneRol(operador, "Superusuario")
+                && !autorizacionService.tieneRol(operador, "Administrador del Complejo")
+                && !autorizacionService.tieneRol(operador, "Supervisor de Seguridad")
+                && !autorizacionService.tienePermiso(operador, PERMISO_GESTIONAR_BIOMETRIA)
+                && !autorizacionService.tienePermiso(operador, PERMISO_EDITAR_PERSONA)
+                && !autorizacionService.tienePermiso(operador, PERMISO_CREAR_PERSONA)) {
+            autorizacionService.validarPermiso(operador, PERMISO_GESTIONAR_BIOMETRIA);
+        }
+
+        if (vectorBiometricoJson == null || vectorBiometricoJson.isBlank()) {
+            throw new BusinessRuleException("El vector biométrico extraído no puede estar vacío.");
+        }
+
+        personaRepository.buscarPorId(personaId)
+                .orElseThrow(() -> new BusinessRuleException("No existe la persona con id: " + personaId));
+
+        personaRepository.actualizarVectorBiometrico(personaId, vectorBiometricoJson.trim());
+
+        BitacoraAuditoria bitacora = BitacoraAuditoria.builder()
+                .usuarioId(operador != null ? operador.getId() : null)
+                .accionRealizada("ACTUALIZACION_BIOMETRIA")
+                .tablaAfectada("personas")
+                .registroIdAfectado(personaId)
+                .detallesJson("{\"personaId\": " + personaId + ", \"estado\": \"Vector facial actualizado\"}")
                 .build();
         bitacoraRepository.registrar(bitacora);
     }

@@ -1,5 +1,6 @@
 package com.zonaacme.sica.application.usecase.visita;
 
+import com.zonaacme.sica.application.exception.AccessDeniedException;
 import com.zonaacme.sica.application.exception.BusinessRuleException;
 import com.zonaacme.sica.application.usecase.autorizacion.AutorizacionService;
 import com.zonaacme.sica.application.usecase.visita.strategy.SolicitudAcceso;
@@ -163,5 +164,36 @@ class RegistrarIngresoUseCaseTest {
 
         assertEquals(1, bitacorasRegistradas.size());
         assertEquals("ACCESO_DENEGADO", bitacorasRegistradas.get(0).getAccionRealizada());
+    }
+
+    @Test
+    void debePermitirRegistrarIngresoASupervisorDeSeguridadYGuardaDeParqueaderoYDenegarAAuditorExterno() {
+        // Supervisor de Seguridad (cruiz@seguridad.com en data.sql: rol 2, permisos 4,7,10,15,16,17)
+        Permiso permisoVer = new Permiso(4, "ver_usuarios", "Permite listar usuarios");
+        Rol rolSupervisor = new Rol(2, "Supervisor de Seguridad", List.of(permisoVer));
+        Usuario supervisor = new Usuario(2, "Carlos Ruiz", "cruiz@seguridad.com", "$2a$10$hash...", true, List.of(rolSupervisor));
+
+        SolicitudAcceso solicitud = new SolicitudAcceso("1098000111", null, null, "Manual_Documento");
+        Visita visitaSupervisor = assertDoesNotThrow(() ->
+                registrarIngresoUseCase.ejecutar(supervisor, solicitud, List.of())
+        );
+        assertNotNull(visitaSupervisor);
+
+        // Guarda de Parqueadero (dcastro@seguridad.com en data.sql: rol 4)
+        personasConVisitaAbierta.clear();
+        Rol rolGuardaParqueadero = new Rol(4, "Guarda de Parqueadero", List.of());
+        Usuario guardaParqueadero = new Usuario(10, "Diego Castro", "dcastro@seguridad.com", "$2a$10$hash...", true, List.of(rolGuardaParqueadero));
+        Visita visitaParqueadero = assertDoesNotThrow(() ->
+                registrarIngresoUseCase.ejecutar(guardaParqueadero, solicitud, List.of("BBB-222"))
+        );
+        assertNotNull(visitaParqueadero);
+
+        // Auditor Externo (fmorales@auditoria.com en data.sql: rol 7, sin rol ni permiso de portería)
+        personasConVisitaAbierta.clear();
+        Rol rolAuditor = new Rol(7, "Auditor Externo", List.of());
+        Usuario auditor = new Usuario(14, "Felipe Morales", "fmorales@auditoria.com", "$2a$10$hash...", true, List.of(rolAuditor));
+        assertThrows(AccessDeniedException.class, () ->
+                registrarIngresoUseCase.ejecutar(auditor, solicitud, List.of())
+        );
     }
 }

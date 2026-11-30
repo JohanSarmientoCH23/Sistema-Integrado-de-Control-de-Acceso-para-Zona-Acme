@@ -19,7 +19,7 @@ import java.util.stream.IntStream;
  */
 public class ValidacionBiometricaStrategy implements EstrategiaValidacionAcceso {
 
-    public static final double DEFAULT_UMBRAL_SIMILITUD = 0.85;
+    public static final double DEFAULT_UMBRAL_SIMILITUD = 0.72;
 
     private final PersonaRepository personaRepository;
     private final double umbralSimilitud;
