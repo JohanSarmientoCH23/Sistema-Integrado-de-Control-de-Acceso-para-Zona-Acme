@@ -58,6 +58,8 @@ public class PorteriaControlAccesoView extends VBox {
     private static final long AUTO_CHECKIN_COOLDOWN_MS = 4000L;
     private static final double UMBRAL_BIOMETRIA_CAMARA = ValidacionBiometricaStrategy.DEFAULT_UMBRAL_SIMILITUD;
 
+    private record Match(Persona persona, double similitud) {}
+
     private final SicaApplicationContext context;
     private final BiConsumer<String, Boolean> onToast;
 
@@ -469,8 +471,6 @@ public class PorteriaControlAccesoView extends VBox {
             try {
                 refrescarCacheBiometriaSiNecesario(forzarRefresco);
                 double[] vectorCapturado = ValidacionBiometricaStrategy.parsearVectorJson(vectorJson);
-
-                record Match(Persona persona, double similitud) {}
 
                 Optional<Match> mejorAbsoluto = cachePersonasBiometria.stream()
                         .filter(p -> p.getVectorBiometrico() != null && !p.getVectorBiometrico().isBlank())

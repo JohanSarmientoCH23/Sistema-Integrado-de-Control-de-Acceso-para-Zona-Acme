@@ -39,7 +39,8 @@ public class ExportarReporteEvacuacionUseCase {
     }
 
     public Path ejecutar(Usuario operador, Path archivoDestino) {
-        if (!autorizacionService.tieneRol(operador, "Superusuario")) {
+        if (!autorizacionService.tieneRol(operador, "Superusuario")
+                && !autorizacionService.tieneRol(operador, "Administrador del Complejo")) {
             autorizacionService.validarPermiso(operador, PERMISO_GENERAR_REPORTE_VISITAS);
         }
 

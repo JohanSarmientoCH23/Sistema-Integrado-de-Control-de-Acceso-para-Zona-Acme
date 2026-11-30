@@ -2,6 +2,7 @@ package com.zonaacme.sica.infrastructure.ui;
 
 import com.zonaacme.sica.application.port.out.AlertaSonoraPort.TipoAlerta;
 import com.zonaacme.sica.application.sync.AforoObserver;
+import com.zonaacme.sica.application.usecase.autorizacion.AutorizacionService;
 import com.zonaacme.sica.application.usecase.reporte.ResumenAforo;
 import com.zonaacme.sica.config.SicaApplicationContext;
 import com.zonaacme.sica.domain.entity.AforoActual;
@@ -120,7 +121,10 @@ public class DashboardAforoView extends VBox implements AforoObserver {
         btnEvacuacion.setGraphic(pdfIcon);
         btnEvacuacion.setOnAction(e -> confirmarYGenerarPdfEvacuacion());
 
-        header.getChildren().addAll(titleBox, spacer, btnRefrescar, btnEvacuacion);
+        header.getChildren().addAll(titleBox, spacer, btnRefrescar);
+        if (puedeExportarEvacuacionPdf()) {
+            header.getChildren().add(btnEvacuacion);
+        }
 
         // Tarjetas KPI con borde lateral de color y sparklines
         HBox kpiRow = new HBox(18);
@@ -218,7 +222,10 @@ public class DashboardAforoView extends VBox implements AforoObserver {
             }
         });
 
-        tabla.getColumns().addAll(colDoc, colNombre, colEmpresa, colTipo, colEntrada, colMetodo, colAccion);
+        tabla.getColumns().addAll(colDoc, colNombre, colEmpresa, colTipo, colEntrada, colMetodo);
+        if (puedeRegistrarSalidas()) {
+            tabla.getColumns().add(colAccion);
+        }
         tabla.setMinHeight(210);
         tabla.setPrefHeight(240);
         tableCard.getChildren().addAll(filterBar, tabla);
@@ -341,6 +348,26 @@ public class DashboardAforoView extends VBox implements AforoObserver {
                         okAlert.showAndWait();
                     }
                 }));
+    }
+
+    private boolean puedeExportarEvacuacionPdf() {
+        Usuario u = context.getSesionUsuario().getUsuarioActual();
+        AutorizacionService auth = context.getAutorizacionService();
+        return auth.tieneRol(u, "Superusuario")
+                || auth.tieneRol(u, "Administrador del Complejo")
+                || auth.tienePermiso(u, "generar_reporte_visitas");
+    }
+
+    private boolean puedeRegistrarSalidas() {
+        Usuario u = context.getSesionUsuario().getUsuarioActual();
+        AutorizacionService auth = context.getAutorizacionService();
+        return auth.tieneRol(u, "Superusuario")
+                || auth.tieneRol(u, "Administrador del Complejo")
+                || auth.tieneRol(u, "Supervisor de Seguridad")
+                || auth.tieneRol(u, "Guarda de Entrada Principal")
+                || auth.tieneRol(u, "Guarda de Parqueadero")
+                || auth.tienePermiso(u, "registrar_visita_manual")
+                || auth.tienePermiso(u, "cerrar_visita_forzada");
     }
 
     private void notificar(String texto, boolean exito) {

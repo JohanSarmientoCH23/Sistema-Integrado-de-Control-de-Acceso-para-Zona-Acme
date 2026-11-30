@@ -43,7 +43,8 @@ public class GestionarEmpresaUseCase {
     }
 
     public Empresa crearEmpresa(Usuario operador, Empresa empresa) {
-        if (!autorizacionService.tieneRol(operador, "Superusuario")) {
+        if (!autorizacionService.tieneRol(operador, "Superusuario")
+                && !autorizacionService.tieneRol(operador, "Administrador del Complejo")) {
             autorizacionService.validarPermiso(operador, PERMISO_CREAR_EMPRESA);
         }
         if (empresa == null || empresa.getNombre() == null || empresa.getNombre().isBlank()) {
@@ -66,6 +67,7 @@ public class GestionarEmpresaUseCase {
 
     public void actualizarEmpresa(Usuario operador, Empresa empresa) {
         if (!autorizacionService.tieneRol(operador, "Superusuario")
+                && !autorizacionService.tieneRol(operador, "Administrador del Complejo")
                 && !autorizacionService.tienePermiso(operador, PERMISO_CREAR_EMPRESA)) {
             autorizacionService.validarPermiso(operador, PERMISO_EDITAR_EMPRESA);
         }
@@ -87,6 +89,7 @@ public class GestionarEmpresaUseCase {
 
     public ContactoEmpresa registrarContacto(Usuario operador, ContactoEmpresa contacto) {
         if (!autorizacionService.tieneRol(operador, "Superusuario")
+                && !autorizacionService.tieneRol(operador, "Administrador del Complejo")
                 && !autorizacionService.tienePermiso(operador, PERMISO_CREAR_EMPRESA)) {
             autorizacionService.validarPermiso(operador, PERMISO_EDITAR_EMPRESA);
         }

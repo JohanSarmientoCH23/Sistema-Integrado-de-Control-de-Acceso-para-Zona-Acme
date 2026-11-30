@@ -113,14 +113,15 @@ $2a$10$hash...
 
 Puedes probar distintos perfiles de permisos con estos correos:
 
-| Correo Electrónico | Rol Asignado | Módulos Habilitados (RBAC) |
+| Correo Electrónico | Rol Asignado | Módulos y Permisos Habilitados (RBAC) |
 |---|---|---|
-| `admin@zonaacme.com` | **Superusuario** | Acceso completo a los 6 módulos |
-| `nrios@gerencia.com` | **Administrador del Complejo** | Acceso completo a los 6 módulos |
-| `cruiz@seguridad.com` | **Supervisor de Seguridad** | Dashboard, Portería, Aprobaciones, Tokens/QR, Incidentes |
-| `jdiaz@seguridad.com` | **Guarda de Entrada Principal** | Dashboard, Portería, Incidentes |
-| `agomez@empresa1.com` | **Funcionario RRHH** | Dashboard, Aprobaciones, Personas & Empresas, Tokens/QR |
-| `fmorales@auditoria.com` | **Auditor Externo** | Dashboard, Incidentes & Auditoría |
+| `admin@zonaacme.com` | **Superusuario** | **Los 6 módulos completos** + todas las acciones (altas, bloqueo, PDF evacuación, bitácora) |
+| `nrios@gerencia.com` | **Administrador del Complejo** | **Los 6 módulos completos** + todas las acciones |
+| `cruiz@seguridad.com` | **Supervisor de Seguridad** | **4 módulos:** Dashboard (con PDF evacuación y salidas), Portería, Personas/Empresas *(solo consulta y bloqueo)*, Incidentes *(sin bitácora)* |
+| `jdiaz@seguridad.com` | **Guarda de Entrada Principal** | **3 módulos:** Dashboard *(con salidas, sin PDF evacuación)*, Portería, Incidentes *(sin bitácora)* |
+| `agomez@empresa1.com` | **Funcionario RRHH** | **4 módulos:** Dashboard *(solo lectura)*, Aprobaciones, Personas/Empresas *(altas y biometría, sin bloqueo)*, Tokens/QR |
+| `lperez@logistica.com` | **Gerente de Empresa** | **3 módulos:** Dashboard *(solo lectura)*, Aprobaciones, Tokens/QR |
+| `fmorales@auditoria.com` | **Auditor Externo** | **2 módulos (100% solo lectura):** Dashboard, Incidentes & Bitácora de Auditoría *(sin crear incidentes)* |
 
 ---
 

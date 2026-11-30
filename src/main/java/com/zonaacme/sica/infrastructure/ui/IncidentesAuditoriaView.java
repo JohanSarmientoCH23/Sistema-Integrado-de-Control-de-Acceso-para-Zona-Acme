@@ -1,5 +1,6 @@
 package com.zonaacme.sica.infrastructure.ui;
 
+import com.zonaacme.sica.application.usecase.autorizacion.AutorizacionService;
 import com.zonaacme.sica.config.SicaApplicationContext;
 import com.zonaacme.sica.domain.entity.BitacoraAuditoria;
 import com.zonaacme.sica.domain.entity.Incidente;
@@ -67,9 +68,12 @@ public class IncidentesAuditoriaView extends VBox {
         header.setAlignment(Pos.CENTER_LEFT);
 
         VBox titleBox = new VBox(2);
-        Label title = new Label("Incidentes de seguridad y bitácora");
+        boolean verBitacora = puedeVerBitacoraAuditoria();
+        Label title = new Label(verBitacora ? "Incidentes de seguridad y bitácora" : "Incidentes de seguridad");
         title.getStyleClass().add("sica-section-title");
-        Label subtitle = new Label("Trazabilidad completa de novedades operativas y eventos críticos");
+        Label subtitle = new Label(verBitacora
+                ? "Trazabilidad completa de novedades operativas y eventos críticos"
+                : "Registro y consulta de novedades operativas en portería e instalaciones");
         subtitle.getStyleClass().add("sica-section-subtitle");
         titleBox.getChildren().addAll(title, subtitle);
 
@@ -95,9 +99,15 @@ public class IncidentesAuditoriaView extends VBox {
         VBox.setVgrow(tabPane, Priority.ALWAYS);
 
         Tab tabIncidentes = new Tab("Incidentes de seguridad", construirTabIncidentes());
-        Tab tabBitacora = new Tab("Bitácora de auditoría (trazabilidad)", construirTabBitacora());
+        tabPane.getTabs().add(tabIncidentes);
 
-        tabPane.getTabs().addAll(tabIncidentes, tabBitacora);
+        if (verBitacora) {
+            Tab tabBitacora = new Tab("Bitácora de auditoría (trazabilidad)", construirTabBitacora());
+            tabPane.getTabs().add(tabBitacora);
+            if (!puedeReportarIncidentes()) {
+                tabPane.getSelectionModel().select(tabBitacora);
+            }
+        }
         getChildren().addAll(header, tabPane);
     }
 
@@ -194,7 +204,10 @@ public class IncidentesAuditoriaView extends VBox {
         tabla.getColumns().addAll(colId, colVisita, colReportadoPor, colFecha, colDesc);
         tableCard.getChildren().add(tabla);
 
-        root.getChildren().addAll(formCard, tableCard);
+        if (puedeReportarIncidentes()) {
+            root.getChildren().add(formCard);
+        }
+        root.getChildren().add(tableCard);
         return root;
     }
 
@@ -279,9 +292,12 @@ public class IncidentesAuditoriaView extends VBox {
     }
 
     public void recargarTodoAsync() {
+        boolean cargarBitacora = puedeVerBitacoraAuditoria();
         CompletableFuture.supplyAsync(() -> {
             List<Incidente> incidentes = context.getIncidenteRepository().listarTodos();
-            List<BitacoraAuditoria> bitacora = context.getBitacoraRepository().listarUltimos(100);
+            List<BitacoraAuditoria> bitacora = cargarBitacora
+                    ? context.getBitacoraRepository().listarUltimos(100)
+                    : List.of();
             return new Object[]{incidentes, bitacora};
         }).thenAccept(res -> Platform.runLater(() -> {
             @SuppressWarnings("unchecked")
@@ -292,6 +308,23 @@ public class IncidentesAuditoriaView extends VBox {
             listaIncidentes.setAll(incidentes);
             listaBitacora.setAll(bitacora);
         }));
+    }
+
+    private boolean puedeVerBitacoraAuditoria() {
+        Usuario u = context.getSesionUsuario().getUsuarioActual();
+        AutorizacionService auth = context.getAutorizacionService();
+        return auth.tieneRol(u, "Superusuario")
+                || auth.tieneRol(u, "Administrador del Complejo")
+                || auth.tieneRol(u, "Auditor Externo")
+                || auth.tienePermiso(u, "generar_reporte_auditoria");
+    }
+
+    private boolean puedeReportarIncidentes() {
+        Usuario u = context.getSesionUsuario().getUsuarioActual();
+        AutorizacionService auth = context.getAutorizacionService();
+        return auth.tieneRol(u, "Superusuario")
+                || auth.tieneRol(u, "Administrador del Complejo")
+                || auth.tienePermiso(u, "reportar_incidente");
     }
 
     private void notificar(String mensaje, boolean exito) {

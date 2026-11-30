@@ -21,6 +21,8 @@ public class ValidacionBiometricaStrategy implements EstrategiaValidacionAcceso 
 
     public static final double DEFAULT_UMBRAL_SIMILITUD = 0.72;
 
+    private record Coincidencia(Persona persona, double similitud) {}
+
     private final PersonaRepository personaRepository;
     private final double umbralSimilitud;
 
@@ -53,8 +55,6 @@ public class ValidacionBiometricaStrategy implements EstrategiaValidacionAcceso 
         if (candidatos == null || candidatos.isEmpty()) {
             return new ResultadoValidacionAcceso(false, "No hay registros biométricos en el sistema.", null, null, null);
         }
-
-        record Coincidencia(Persona persona, double similitud) {}
 
         Optional<Coincidencia> mejorCoincidencia = candidatos.stream()
                 .filter(p -> p.getVectorBiometrico() != null && !p.getVectorBiometrico().isBlank())

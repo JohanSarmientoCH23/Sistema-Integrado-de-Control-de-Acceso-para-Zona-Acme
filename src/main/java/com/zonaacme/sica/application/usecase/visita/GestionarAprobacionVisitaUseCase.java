@@ -36,7 +36,9 @@ public class GestionarAprobacionVisitaUseCase {
     }
 
     public Visita aprobarVisita(Usuario funcionario, int visitaId) {
-        if (!autorizacionService.tieneRol(funcionario, "Superusuario")) {
+        if (!autorizacionService.tieneRol(funcionario, "Superusuario")
+                && !autorizacionService.tieneRol(funcionario, "Administrador del Complejo")
+                && !autorizacionService.tieneRol(funcionario, "Gerente de Empresa")) {
             autorizacionService.validarPermiso(funcionario, PERMISO_APROBAR_VISITA);
         }
 
@@ -64,6 +66,8 @@ public class GestionarAprobacionVisitaUseCase {
 
     public Visita rechazarVisita(Usuario funcionario, int visitaId, String motivo) {
         if (!autorizacionService.tieneRol(funcionario, "Superusuario")
+                && !autorizacionService.tieneRol(funcionario, "Administrador del Complejo")
+                && !autorizacionService.tieneRol(funcionario, "Gerente de Empresa")
                 && !autorizacionService.tienePermiso(funcionario, PERMISO_APROBAR_VISITA)) {
             autorizacionService.validarPermiso(funcionario, PERMISO_RECHAZAR_VISITA);
         }

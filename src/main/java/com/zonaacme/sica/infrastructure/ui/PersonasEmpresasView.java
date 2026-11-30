@@ -1,5 +1,6 @@
 package com.zonaacme.sica.infrastructure.ui;
 
+import com.zonaacme.sica.application.usecase.autorizacion.AutorizacionService;
 import com.zonaacme.sica.application.usecase.persona.GestionarPersonaUseCase;
 import com.zonaacme.sica.config.SicaApplicationContext;
 import com.zonaacme.sica.domain.entity.ContactoEmpresa;
@@ -309,10 +310,16 @@ public class PersonasEmpresasView extends VBox {
             }
         });
 
-        tablaPersonas.getColumns().addAll(colDoc, colNombre, colEmpresa, colTipo, colBio, colEstado, colAccion);
+        tablaPersonas.getColumns().addAll(colDoc, colNombre, colEmpresa, colTipo, colBio, colEstado);
+        if (puedeBloquearPersonas()) {
+            tablaPersonas.getColumns().add(colAccion);
+        }
         tableCard.getChildren().addAll(buscador, tablaPersonas);
 
-        root.getChildren().addAll(formCard, tableCard);
+        if (puedeCrearOEditarPersonas()) {
+            root.getChildren().add(formCard);
+        }
+        root.getChildren().add(tableCard);
         return root;
     }
 
@@ -544,8 +551,38 @@ public class PersonasEmpresasView extends VBox {
         tablaEmpresas.getColumns().addAll(colId, colNombre, colContactos);
         tableCard.getChildren().add(tablaEmpresas);
 
-        root.getChildren().addAll(formsRow, tableCard);
+        if (puedeGestionarEmpresas()) {
+            root.getChildren().add(formsRow);
+        }
+        root.getChildren().add(tableCard);
         return root;
+    }
+
+    private boolean puedeCrearOEditarPersonas() {
+        Usuario u = context.getSesionUsuario().getUsuarioActual();
+        AutorizacionService auth = context.getAutorizacionService();
+        return auth.tieneRol(u, "Superusuario")
+                || auth.tieneRol(u, "Administrador del Complejo")
+                || auth.tienePermiso(u, "crear_persona")
+                || auth.tienePermiso(u, "editar_persona")
+                || auth.tienePermiso(u, "gestionar_biometria");
+    }
+
+    private boolean puedeBloquearPersonas() {
+        Usuario u = context.getSesionUsuario().getUsuarioActual();
+        AutorizacionService auth = context.getAutorizacionService();
+        return auth.tieneRol(u, "Superusuario")
+                || auth.tieneRol(u, "Administrador del Complejo")
+                || auth.tienePermiso(u, "bloquear_persona");
+    }
+
+    private boolean puedeGestionarEmpresas() {
+        Usuario u = context.getSesionUsuario().getUsuarioActual();
+        AutorizacionService auth = context.getAutorizacionService();
+        return auth.tieneRol(u, "Superusuario")
+                || auth.tieneRol(u, "Administrador del Complejo")
+                || auth.tienePermiso(u, "crear_empresa")
+                || auth.tienePermiso(u, "editar_empresa");
     }
 
     private void alternarEstadoAccesoAsync(PerfilCompleto perfil) {

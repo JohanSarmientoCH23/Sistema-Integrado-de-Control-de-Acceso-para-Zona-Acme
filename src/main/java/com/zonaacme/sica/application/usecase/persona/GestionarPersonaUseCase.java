@@ -43,7 +43,8 @@ public class GestionarPersonaUseCase {
     }
 
     public Persona registrarPersona(Usuario operador, Persona persona, PerfilPersona perfil) {
-        if (!autorizacionService.tieneRol(operador, "Superusuario")) {
+        if (!autorizacionService.tieneRol(operador, "Superusuario")
+                && !autorizacionService.tieneRol(operador, "Administrador del Complejo")) {
             autorizacionService.validarPermiso(operador, PERMISO_CREAR_PERSONA);
         }
         if (persona == null || persona.getNombre() == null || persona.getNombre().isBlank()
@@ -80,7 +81,8 @@ public class GestionarPersonaUseCase {
     }
 
     public void cambiarEstadoAcceso(Usuario operador, int personaId, int nuevoEstadoAccesoId) {
-        if (!autorizacionService.tieneRol(operador, "Superusuario")) {
+        if (!autorizacionService.tieneRol(operador, "Superusuario")
+                && !autorizacionService.tieneRol(operador, "Administrador del Complejo")) {
             if (nuevoEstadoAccesoId == ESTADO_ACCESO_PROHIBICION_DEFINITIVA_ID || nuevoEstadoAccesoId == ESTADO_ACCESO_SUSPENDIDO_ID) {
                 autorizacionService.validarPermiso(operador, PERMISO_BLOQUEAR_PERSONA);
             } else {

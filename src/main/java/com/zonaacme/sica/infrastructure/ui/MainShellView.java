@@ -203,62 +203,65 @@ public class MainShellView extends StackPane implements AforoObserver {
         sidebar.getChildren().add(brandHeader);
 
         AutorizacionService auth = context.getAutorizacionService();
-        boolean esSuper = auth.tieneRol(usuarioActual, "Superusuario")
+        boolean esAdmin = auth.tieneRol(usuarioActual, "Superusuario")
                 || auth.tieneRol(usuarioActual, "Administrador del Complejo");
+        boolean esSupervisorSeg = auth.tieneRol(usuarioActual, "Supervisor de Seguridad");
+        boolean esGuarda = auth.tieneRol(usuarioActual, "Guarda de Entrada Principal")
+                || auth.tieneRol(usuarioActual, "Guarda de Parqueadero");
+        boolean esRrhh = auth.tieneRol(usuarioActual, "Funcionario RRHH");
+        boolean esGerente = auth.tieneRol(usuarioActual, "Gerente de Empresa");
+        boolean esAuditor = auth.tieneRol(usuarioActual, "Auditor Externo");
 
-        // 1. Dashboard y Aforo en Vivo (visible para todos los roles autenticados)
+        // 1. Dashboard y Aforo en Vivo (visible para todos los roles autenticados; acciones internas filtradas por RBAC)
         agregarBotonNavegacion(sidebar, "Dashboard & Aforo", "mdi2v-view-dashboard-outline", dashboardView, null);
 
-        // 2. Portería / Control de Acceso
-        if (esSuper
-                || auth.tienePermiso(usuarioActual, "registrar_visita_manual")
-                || auth.tienePermiso(usuarioActual, "gestionar_biometria")
-                || auth.tienePermiso(usuarioActual, "aprobar_visita")
-                || auth.tieneRol(usuarioActual, "Guarda de Entrada Principal")
-                || auth.tieneRol(usuarioActual, "Guarda de Parqueadero")
-                || auth.tieneRol(usuarioActual, "Supervisor de Seguridad")) {
+        // 2. Portería / Control de Acceso (exclusivo de personal operativo de seguridad y administradores)
+        if (esAdmin
+                || esSupervisorSeg
+                || esGuarda
+                || auth.tienePermiso(usuarioActual, "registrar_visita_manual")) {
             agregarBotonNavegacion(sidebar, "Portería & Escáner QR", "mdi2q-qrcode-scan", porteriaView, null);
         }
 
-        // 3. Aprobaciones Pendientes
-        if (esSuper
+        // 3. Aprobaciones Pendientes (exclusivo de RRHH, Gerentes de Empresa y Administradores; NO guardas ni supervisores)
+        if (esAdmin
+                || esRrhh
+                || esGerente
                 || auth.tienePermiso(usuarioActual, "aprobar_visita")
-                || auth.tienePermiso(usuarioActual, "rechazar_visita")
-                || auth.tieneRol(usuarioActual, "Funcionario RRHH")
-                || auth.tieneRol(usuarioActual, "Gerente de Empresa")
-                || auth.tieneRol(usuarioActual, "Supervisor de Seguridad")) {
+                || auth.tienePermiso(usuarioActual, "rechazar_visita")) {
             badgePendientesNav = crearBadgeSidebar();
             agregarBotonNavegacion(sidebar, "Aprobaciones Pendientes", "mdi2c-check-circle-outline", aprobacionesView, badgePendientesNav);
         }
 
-        // 4. Personas y Empresas
-        if (esSuper
+        // 4. Personas y Empresas (Administradores, RRHH para altas/biometría, y Supervisor solo para bloqueo/consulta)
+        if (esAdmin
+                || esRrhh
+                || esSupervisorSeg
                 || auth.tienePermiso(usuarioActual, "crear_persona")
                 || auth.tienePermiso(usuarioActual, "editar_persona")
                 || auth.tienePermiso(usuarioActual, "bloquear_persona")
-                || auth.tienePermiso(usuarioActual, "gestionar_biometria")
-                || auth.tienePermiso(usuarioActual, "ver_empresas")
                 || auth.tienePermiso(usuarioActual, "crear_empresa")) {
             agregarBotonNavegacion(sidebar, "Personas & Empresas", "mdi2a-account-group-outline", personasEmpresasView, null);
         }
 
-        // 5. Tokens y Códigos QR
-        if (esSuper
-                || auth.tienePermiso(usuarioActual, "aprobar_visita")
-                || auth.tienePermiso(usuarioActual, "registrar_visita_manual")
-                || auth.tienePermiso(usuarioActual, "crear_persona")
-                || auth.tieneRol(usuarioActual, "Supervisor de Seguridad")) {
+        // 5. Tokens y Códigos QR (exclusivo de quienes gestionan/aprueban visitas: Admin, RRHH, Gerente)
+        if (esAdmin
+                || esRrhh
+                || esGerente
+                || auth.tienePermiso(usuarioActual, "aprobar_visita")) {
             agregarBotonNavegacion(sidebar, "Tokens & Códigos QR", "mdi2q-qrcode", tokensQrView, null);
         }
 
-        // 6. Incidentes y Auditoría
-        if (esSuper
+        // 6. Incidentes y Auditoría (Seguridad ve solo Incidentes; Admin y Auditor ven Incidentes + Bitácora)
+        boolean puedeVerAuditoria = esAdmin || esAuditor || auth.tienePermiso(usuarioActual, "generar_reporte_auditoria");
+        if (puedeVerAuditoria
+                || esSupervisorSeg
+                || esGuarda
                 || auth.tienePermiso(usuarioActual, "reportar_incidente")
-                || auth.tienePermiso(usuarioActual, "ver_incidentes")
-                || auth.tienePermiso(usuarioActual, "generar_reporte_auditoria")
-                || auth.tieneRol(usuarioActual, "Auditor Externo")) {
+                || auth.tienePermiso(usuarioActual, "ver_incidentes")) {
             badgeIncidentesNav = crearBadgeSidebar();
-            agregarBotonNavegacion(sidebar, "Incidentes & Auditoría", "mdi2s-shield-outline", incidentesAuditoriaView, badgeIncidentesNav);
+            String etiquetaModulo = puedeVerAuditoria ? "Incidentes & Auditoría" : "Incidentes de Seguridad";
+            agregarBotonNavegacion(sidebar, etiquetaModulo, "mdi2s-shield-outline", incidentesAuditoriaView, badgeIncidentesNav);
         }
 
         Region bottomSpacer = new Region();
